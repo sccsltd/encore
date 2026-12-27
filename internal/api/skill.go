@@ -18,6 +18,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/nightah/encore/i18n"
+	"github.com/nightah/encore/internal/app"
 	"github.com/nightah/encore/internal/basepath"
 	"github.com/nightah/encore/internal/core/media"
 	"github.com/nightah/encore/internal/secrets"
@@ -536,8 +537,10 @@ func firstOr(s []string, def string) string {
 func (s *skillService) modelSize(ctx context.Context, b builtPackage, opts skillpkg.Options) ModelSize {
 	ms := ModelSize{LimitBytes: skillpkg.MaxModelBytes, Locale: b.largestLocale, Bytes: b.largestBytes}
 
-	for _, vs := range opts.SlotValues {
-		ms.TitlesInModel += len(vs)
+	for name, vs := range opts.SlotValues {
+		if name != app.RoomSlot {
+			ms.TitlesInModel += len(vs)
+		}
 	}
 
 	total := 0

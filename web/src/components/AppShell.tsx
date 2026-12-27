@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { SignedInAs, useAccount } from "@components/Account";
 import { LogoMark } from "@components/Logo";
-import { MenuBar } from "@components/MenuBar";
+import { MenuBar } from "@components/MenuBar.tsx";
 import { NAV_ITEMS } from "@components/nav";
 import { PAGE_WIDTH } from "@components/Page";
 import { cn } from "@components/ui/cn";

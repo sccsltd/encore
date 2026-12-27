@@ -737,7 +737,14 @@ func TestDeployShipsTheLocalesAmazonBuilds(t *testing.T) {
 	require.Len(t, gb.Degraded.V.Reasons, 1)
 	assert.Contains(t, gb.Degraded.V.Reasons[0], "too large")
 	assert.Positive(t, gb.SizeBytes)
-	assert.Less(t, gb.SizeBytes, byLocale["en-AU"].SizeBytes)
+	// UK slot prompts cost bytes independently of library size. Compare
+	// the reduced model with the full model for the same locale.
+	opts, _, err := ah.api.skill.packageOptions(t.Context(), false)
+	require.NoError(t, err)
+	opts.Locales = []string{"en-GB"}
+	full := ah.api.skill.build(opts)
+	require.NoError(t, full.err)
+	assert.Less(t, gb.SizeBytes, full.largestBytes)
 
 	// Nothing changed since, so automatic deploys leave it be.
 	ah.setAutoDeploy(t, true)

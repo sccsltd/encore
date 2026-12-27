@@ -395,8 +395,22 @@ func (s *Service) playDoc(ctx context.Context, t Target, doc match.Doc, progress
 	return s.playItem(ctx, t, item, progress)
 }
 
+// waitForScreen keeps the selection for a yes/no reply if the equipment
+// needs longer than one voice turn. No background playback is scheduled.
+func waitForScreen(ctx context.Context, t Target, item media.Item) *Outcome {
+	if t.VideoReady == nil || (item.Kind != media.KindMovie && item.Kind != media.KindEpisode) || t.VideoReady(ctx) {
+		return nil
+	}
+	msg := say("playback.wait_for_screen", map[string]string{"title": item.Title})
+	return &Outcome{Say: msg, Reprompt: &msg, Pending: []Choice{{Ref: item.Ref(), Title: item.Title, Year: item.Year}}}
+}
+
 // playItem plays one item, resuming where it was left. Artists play shuffled and capped, as Kanzi did.
 func (s *Service) playItem(ctx context.Context, t Target, item media.Item, progress Progress) Outcome {
+	if pending := waitForScreen(ctx, t, item); pending != nil {
+		return *pending
+	}
+
 	opts := media.PlayOptions{Resume: true}
 	if item.Kind == media.KindArtist {
 		opts = media.PlayOptions{Shuffle: true, Limit: t.queueLimit()}

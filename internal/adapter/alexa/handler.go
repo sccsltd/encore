@@ -44,9 +44,26 @@ func (h *Handler) ServeBody(w http.ResponseWriter, r *http.Request, body []byte)
 
 	tr := &requestTrace{}
 
+	// ServeBody runs after signature, time and skill-ID verification. Keep
+	// hardware control out of title replies, log replays and deploy checks.
+	real := !entry.Simulated && entry.RequestID != "" && entry.DeviceID != ""
+	scene := real && entry.Type == TypeIntent && env.Session.Attributes[sessionScene] == true
+	if real && entry.Type == TypeLaunch && h.OnLaunch != nil {
+		scene = h.OnLaunch()
+	}
+	if !scene {
+		delete(env.Session.Attributes, sessionScene)
+	}
+
 	ctx := media.ObserveCalls(r.Context(), tr.addCall)
 
 	resp, outcome := h.handleInTime(ctx, &env, entry.Verify, tr)
+	if scene && entry.Locale == "en-GB" && resp.Response.ShouldEndSession != nil && !*resp.Response.ShouldEndSession {
+		if resp.SessionAttributes == nil {
+			resp.SessionAttributes = make(map[string]any)
+		}
+		resp.SessionAttributes[sessionScene] = true
+	}
 
 	// Work the action left running (a progressive response, a slow wake, a stalled Kodi instance) may still report calls; the log keeps those made so far.
 	entry.KodiCalls, entry.Target, entry.Via, entry.MatchTime = tr.snapshot()
@@ -155,6 +172,9 @@ func (h *Handler) handle(ctx context.Context, env *RequestEnvelope, tr *requestT
 		return ResponseEnvelope{Version: "1.0"}, sessionEnded(env.Request)
 	case TypeLaunch:
 		welcome := actions.Message{ID: "launch.welcome"}
+		if locale == "en-GB" {
+			return h.askForTitle(locale, welcome), nil
+		}
 		help := helpMessage()
 
 		return h.respond(locale, actions.Outcome{Say: welcome, Reprompt: &help}, false), nil
@@ -166,6 +186,28 @@ func (h *Handler) handle(ctx context.Context, env *RequestEnvelope, tr *requestT
 	intent := env.Request.Intent
 	followup := sessionFollowupOf(env.Session.Attributes)
 	question := sessionQuestionOf(env.Session.Attributes)
+
+	// During slot elicitation even "cancel" can arrive as a search query.
+	// Limit this handling to the launch turn so ordinary searches and
+	// subsequent title disambiguation keep their original meaning.
+	askingTitle := locale == "en-GB" && env.Session.Attributes[sessionTitle] == true
+	if askingTitle {
+		if intent.Name == "PlayMedia" {
+			query := strings.TrimSpace(intent.Slots["Query"].Value)
+			if query == "" {
+				return h.askForTitle(locale, helpMessage()), nil
+			}
+			if name, ok := h.Speech.AnswerIntent(locale, query); ok {
+				intent = Intent{Name: name}
+			}
+		}
+		switch intent.Name {
+		case "AMAZON.HelpIntent", "AMAZON.FallbackIntent", "AMAZON.YesIntent":
+			return h.askForTitle(locale, helpMessage()), nil
+		case "AMAZON.StopIntent":
+			intent = Intent{Name: "AMAZON.CancelIntent"}
+		}
+	}
 
 	switch {
 	case intent.Name == chooseIntent && len(pendingChoices(env.Session.Attributes)) > 0:
@@ -208,6 +250,8 @@ func (h *Handler) handle(ctx context.Context, env *RequestEnvelope, tr *requestT
 		}
 	case "AMAZON.NoIntent":
 		switch {
+		case question != nil && question.ID == "playback.wait_for_screen":
+			return h.respond(locale, actions.Outcome{Say: actions.Message{ID: "match.cancelled"}, EndSession: true}, false), nil
 		case followup != nil && followup.Recommend != nil:
 			// Dispatched: another recommendation needs Kodi.
 		case (followup == nil || followup.Confirm == "") && len(pendingChoices(env.Session.Attributes)) > 0:
@@ -279,6 +323,20 @@ func (h *Handler) handle(ctx context.Context, env *RequestEnvelope, tr *requestT
 	case intent.Name == "PlayMedia":
 		target, intent, room, err = h.targetInQuery(ctx, deviceID, locale, intent)
 		readings = h.Speech.Reinterpret(locale, intent)
+		if askingTitle {
+			// SearchQuery can capture a leading verb. Try the original first
+			// so that a real title beginning with "Play" remains playable.
+			q := strings.TrimSpace(intent.Slots["Query"].Value)
+			for _, lead := range []string{"play ", "watch ", "put on "} {
+				if strings.HasPrefix(strings.ToLower(q), lead) {
+					short := Intent{Name: "PlayMedia", Slots: map[string]Slot{
+						"Query": {Name: "Query", Value: strings.TrimSpace(q[len(lead):])},
+					}}
+					readings = append(readings, h.Speech.Reinterpret(locale, short)...)
+					break
+				}
+			}
+		}
 	case room != "":
 		target, err = h.Targets.TargetForRoom(ctx, deviceID, room)
 
@@ -316,6 +374,9 @@ func (h *Handler) handle(ctx context.Context, env *RequestEnvelope, tr *requestT
 	}
 
 	tr.setTarget(target, timed)
+	if h.VideoReady != nil && locale == "en-GB" && env.Session.Attributes[sessionScene] == true {
+		target.VideoReady = func(ctx context.Context) bool { return h.VideoReady(ctx, target.Name) }
+	}
 
 	o := h.dispatch(ctx, env, target, readings[0])
 
@@ -351,6 +412,19 @@ func (h *Handler) handle(ctx context.Context, env *RequestEnvelope, tr *requestT
 	}
 
 	return resp, &o
+}
+
+// askForTitle activates the en-GB PlayMedia.Query slot samples for one reply.
+func (h *Handler) askForTitle(locale string, prompt actions.Message) ResponseEnvelope {
+	help := helpMessage()
+	resp := h.respond(locale, actions.Outcome{Say: prompt, Reprompt: &help}, false)
+	resp.SessionAttributes = map[string]any{sessionTitle: true}
+	resp.Response.Directives = []Directive{{
+		Type: elicitSlot, SlotToElicit: "Query",
+		UpdatedIntent: &UpdatedIntent{Name: "PlayMedia", ConfirmationStatus: confirmationNone,
+			Slots: map[string]UpdatedSlot{"Query": {Name: "Query", ConfirmationStatus: confirmationNone}}},
+	}}
+	return resp
 }
 
 // targetFailure answers a request whose target couldn't be found.

@@ -348,8 +348,10 @@ func (s *skillService) localeResults(res *deploy.Result, pkg *skillpkg.Package, 
 	}
 
 	titles := 0
-	for _, vs := range opts.SlotValues {
-		titles += len(vs)
+	for name, vs := range opts.SlotValues {
+		if name != app.RoomSlot {
+			titles += len(vs)
+		}
 	}
 
 	now := s.a.now().UTC()

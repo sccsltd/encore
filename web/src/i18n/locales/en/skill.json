@@ -59,7 +59,7 @@
     },
     "needsDeploy": {
       "automatic": "Changes since the last deploy. Encore deploys them automatically once they settle.",
-      "library": "New library titles since the last deploy. Encore already finds them; redeploy to add them to the skill model.",
+      "library": "Room names or aliases have changed. Redeploy to update the room names Alexa recognises.",
       "settings": "Settings changed since the last deploy. Redeploy to apply them."
     },
     "saved": "Locales saved. They apply on the next deploy.",
@@ -121,12 +121,12 @@
   },
   "titles": {
     "empty": "Shown after the first deploy.",
-    "inModel_one": "<count>{{n}} title</count> in the model (in progress and recent first)",
-    "inModel_other": "<count>{{n}} titles</count> in the model (in progress and recent first)",
+    "inModel_one": "<count>{{n}} library title</count> in the model",
+    "inModel_other": "<count>{{n}} library titles</count> in the model",
     "limit": "Each locale's model must stay under Amazon's {{limit}} limit.",
     "serverOnly_one": "<count>{{n}} title</count> matched on the server only",
     "serverOnly_other": "<count>{{n}} titles</count> matched on the server only",
-    "title": "Titles in the model"
+    "title": "Local title matching"
   },
   "warnings": {
     "dropped": "{{locale}}: Amazon rejected these titles, so they were left out: {{titles}}",

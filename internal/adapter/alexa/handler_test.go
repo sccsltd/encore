@@ -126,7 +126,16 @@ func newRoomHandlerWith(t *testing.T, more ...media.Item) (*Handler, *testkit.Ba
 	log := slog.New(slog.DiscardHandler)
 	speech := sharedSpeech(t)
 
-	items := append(testkit.SampleLibrary(), more...)
+	items := testkit.SampleLibrary()
+	// RecentlyAdded uses the action service's wall clock. Keep the sample
+	// show's recent episodes inside its 30-day window as the fixture ages.
+	recent := time.Now().Add(-6 * 24 * time.Hour)
+	for i := range items {
+		if items[i].Kind == media.KindEpisode && items[i].ShowID == 10 {
+			items[i].DateAdded = recent
+		}
+	}
+	items = append(items, more...)
 	backend := testkit.NewBackend(items...)
 	bedroom := testkit.NewBackend(items...)
 	matcher := &testkit.Matcher{Docs: testkit.Docs(items...)}

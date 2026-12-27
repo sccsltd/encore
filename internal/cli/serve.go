@@ -193,6 +193,10 @@ func newSkillHandler(ctx context.Context, v *voice, skillID func() string, simul
 		Simulating:    simulating,
 		Log:           log.With("component", "alexa"),
 	}
+	if scene := newMovieScene(ctx, a.Config().DataDir, skillID, log); scene != nil {
+		h.OnLaunch = scene.launch
+		h.VideoReady = scene.ready
+	}
 
 	return alexa.VerifiedFunc(remembered, skillID, log, a.Rejections(), h.ServeBody), nil
 }

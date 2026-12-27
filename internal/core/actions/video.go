@@ -19,6 +19,9 @@ func (s *Service) RandomMovie(ctx context.Context, t Target, genre string, progr
 	}
 
 	m := s.pick(preferUnwatched(movies))
+	if pending := waitForScreen(ctx, t, m); pending != nil {
+		return *pending
+	}
 
 	if err := withWake(ctx, t, progress, func() error { return t.Backend.Play(ctx, m.Ref(), media.PlayOptions{}) }); err != nil {
 		return failure(t, err)
@@ -365,6 +368,9 @@ func (s *Service) randomEpisode(ctx context.Context, t Target, showID int, title
 	}
 
 	ep := s.pick(eps)
+	if pending := waitForScreen(ctx, t, ep); pending != nil {
+		return *pending
+	}
 
 	if err := t.Backend.Play(ctx, ep.Ref(), media.PlayOptions{}); err != nil {
 		return failure(t, err)

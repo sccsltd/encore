@@ -1,0 +1,49 @@
+# Kodi voice branch
+
+This branch builds on Encore v0.6.0. Its Alexa package includes configured rooms and room aliases. Films, shows and their aliases stay in the local search index. Alexa still processes what you say and the skill's replies, including individual titles and confirmation questions.
+
+## Using the UK skill
+
+With the invocation set to `kodi`, say “Alexa, open Kodi” and answer “What would you like to watch?” with a title. “Play” is optional in that reply. For a direct request, say “Alexa, ask Kodi to play” followed by the title.
+
+During playback, start with “Alexa, ask Kodi to” and use any of these commands.
+
+- Pause the movie
+- Resume the movie
+- Turn subtitles on or off
+- Skip forward 30 seconds
+- Play the next episode
+- Play the next episode of a named show
+
+## Optional Movies scene
+
+An authenticated launch can prepare a TV and receiver through a private automation endpoint. The scene starts as soon as the skill opens. Cancelling the conversation leaves the equipment in its new state. Direct playback requests bypass the scene.
+
+In Encore's data directory, create `movie-scene.json` using a private endpoint and the exact name of one configured Kodi instance. Restart Encore after changing this file.
+
+```json
+{"url":"https://automation.example.invalid/kodi-movies","target":"Lounge"}
+```
+
+Put the same 64-character hexadecimal pairing key in `movie-scene.key` and the endpoint's secret store. Restrict access to the service accounts. Keep both files out of Git. Removing the key disables the hook for future launches. Set a skill ID before enabling the hook.
+
+Encore uses HTTP POST with JSON and the `X-Kodi-Scene` header. It declines redirects. Limit access to Encore, verify the key and accept only the exact events below. Keep power, volume and input choices inside the automation.
+
+| Request | Endpoint behaviour | Response |
+| --- | --- | --- |
+| `{"event":"open_kodi"}` | Request Movies once and suppress duplicate launches | HTTP 202 |
+| `{"event":"status"}` | Read TV and receiver states without taking action | HTTP 200 with `{"scene":"movies","triggered":false,"ready":true}` when both devices are on and both inputs match. Return `ready:false` while they settle. |
+
+After a UK launch, selecting a film or episode on the configured instance checks readiness immediately. Encore checks again every 350 ms for up to four seconds, reserving two seconds of the remaining request budget for Kodi. If it cannot confirm readiness, Alexa offers to try the same selection again. “Yes” checks again. “No” or “cancel” ends the request. Nothing is queued in the background. Other players, title searches and transport controls skip this wait.
+
+## Upgrading
+
+Keep `alexa.auto_deploy` disabled during upgrades. A stock build can include library titles when deploying. Before any new Alexa deployment, check the package against an export from the same configuration with an empty library. The web dashboard should report zero titles in the model.
+
+Run the following tests after merging upstream changes. They use synthetic data and local test servers.
+
+```sh
+go test ./internal/adapter/alexa ./internal/cli ./internal/app ./internal/core/actions ./internal/api ./internal/skillmodel
+```
+
+`TestRoomOnlySkillPackage` compares every exported file with and without a library. `TestUKVoiceControls` checks the JSON-RPC commands reaching a simulated Kodi player. `TestMovieSceneSelection` and `TestMovieSceneWakeAndBudget` cover retries, cancellation and the time available for playback.

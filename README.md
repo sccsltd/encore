@@ -6,6 +6,8 @@
 
 <p align="center">Control Kodi with Alexa. Self-hosted, set up from a web interface.</p>
 
+**Kodi voice branch** · [Room-only skill packages, UK title replies and optional home cinema controls](KODI-VOICE.md)
+
 <p align="center">
   <a href="https://github.com/nightah/encore/actions/workflows/ci.yml"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fimg.shields.io%2Fgithub%2Factions%2Fworkflow%2Fstatus%2Fnightah%2Fencore%2Fci.yml.json%3Fbranch%3Dmain%26cacheSeconds%3D300&query=%24.message&label=build&logo=githubactions&logoColor=%232088ff&mode=dark&size=sm&variant=outline"><img alt="Build" src="https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fimg.shields.io%2Fgithub%2Factions%2Fworkflow%2Fstatus%2Fnightah%2Fencore%2Fci.yml.json%3Fbranch%3Dmain%26cacheSeconds%3D300&query=%24.message&label=build&logo=githubactions&logoColor=%232088ff&mode=light&size=sm&variant=outline"></picture></a>
   <a href="https://codecov.io/gh/nightah/encore"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fimg.shields.io%2Fcodecov%2Fc%2Fgithub%2Fnightah%2Fencore.json%3FcacheSeconds%3D300&query=%24.message&label=coverage&logo=codecov&logoColor=%23f01f7a&mode=dark&size=sm&variant=outline"><img alt="Coverage" src="https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fimg.shields.io%2Fcodecov%2Fc%2Fgithub%2Fnightah%2Fencore.json%3FcacheSeconds%3D300&query=%24.message&label=coverage&logo=codecov&logoColor=%23f01f7a&mode=light&size=sm&variant=outline"></picture></a>

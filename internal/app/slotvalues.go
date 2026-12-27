@@ -92,6 +92,17 @@ func (a *App) SlotValues(ctx context.Context) (map[string][]skillmodel.SlotValue
 	return out, nil
 }
 
+// RoomSlotValues supplies just the rooms and their spoken names. Never read
+// a catalogue or title aliases when assembling a private deployment.
+func (a *App) RoomSlotValues(ctx context.Context) (map[string][]skillmodel.SlotValue, error) {
+	rooms, err := a.roomValues(ctx)
+	if err != nil || len(rooms) == 0 {
+		return nil, err
+	}
+
+	return map[string][]skillmodel.SlotValue{RoomSlot: rooms}, nil
+}
+
 // titleAliases reads every member, since aliases are saved against whichever member was the library's source at the time.
 func (a *App) titleAliases(ctx context.Context, members []int64, kind media.Kind) (map[int][]string, error) {
 	out := map[int][]string{}

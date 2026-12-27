@@ -10,6 +10,16 @@ launch:
   skill: "open the {invocation} skill"
 skill_name: Encore
 
+responses:
+  launch.welcome: "What would you like to watch?"
+  help.general: "Say a film or show, like {example}. You can also say which room to play it in."
+
 utterances:
+  # These are slot replies to the opening question only. Keep the normal
+  # PlayMedia intent samples for direct commands and other conversations.
+  PlayMedia.Query:
+    - "{Query}"
+    - "{Query} please"
+    - "(play|watch|put on) {Query}"
   WatchMovie:
     - "(play|watch|put on) [the] film {Movie}"

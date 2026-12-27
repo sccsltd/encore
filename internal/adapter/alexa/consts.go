@@ -40,6 +40,10 @@ const (
 	sessionQuestion = "question"
 	// sessionRoom is the room a request named, so the answer to its question plays there too.
 	sessionRoom = "room"
+	// sessionTitle marks a reply to the opening title prompt.
+	sessionTitle = "awaitingTitle"
+	// Keep the readiness check in the conversation that requested the scene.
+	sessionScene = "movieScene"
 )
 
 // ConfirmSoundURL is the sound from Amazon's sound library that acknowledges a command with nothing to say.

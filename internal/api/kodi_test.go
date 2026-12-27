@@ -236,7 +236,7 @@ func TestLibraries(t *testing.T) {
 	assert.Equal(t, "Conclave", recent[0].Title)
 	assert.Equal(t, "Lounge", recent[0].Instance)
 	assert.True(t, recent[0].Findable)
-	assert.True(t, recent[0].InSkillModel, "library titles go into the skill model")
+	assert.False(t, recent[0].InSkillModel, "titles stay in the local index")
 
 	assert.Equal(t, http.StatusNotFound, c.do(http.MethodPost, "/api/v1/libraries/group", map[string][]int64{"instance_ids": {lounge, 99}}).problem(t).Status)
 	c.json(http.MethodPatch, fmt.Sprintf("/api/v1/libraries/%d", libID), map[string]int64{"source_instance_id": lounge}, http.StatusOK, nil)

@@ -41,3 +41,7 @@ encore.yml
 
 # Personal Makefile overrides (see the Makefile).
 /.local.mk
+
+# Local home automation settings and pairing key
+movie-scene.json
+movie-scene.key

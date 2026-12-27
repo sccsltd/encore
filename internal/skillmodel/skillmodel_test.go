@@ -511,9 +511,24 @@ func TestShippedChoiceAnswerIsElicited(t *testing.T) {
 
 		require.NotNil(t, m.InteractionModel.Dialog, locale)
 		assert.Equal(t, "SKILL_RESPONSE", m.InteractionModel.Dialog.DelegationStrategy)
-		require.Len(t, m.InteractionModel.Dialog.Intents, 1, locale)
-
-		di := m.InteractionModel.Dialog.Intents[0]
+		dialogs := m.InteractionModel.Dialog.Intents
+		if locale == "en-GB" {
+			require.Len(t, dialogs, 2, locale)
+			require.Equal(t, "PlayMedia", dialogs[0].Name)
+			require.Equal(t, []DialogSlot{
+				{Name: "Query", Type: "AMAZON.SearchQuery", Prompts: map[string]string{}},
+			}, dialogs[0].Slots)
+			for _, intent := range m.InteractionModel.LanguageModel.Intents {
+				if intent.Name == "PlayMedia" {
+					assert.NotContains(t, intent.Samples, "{Query}")
+					require.Len(t, intent.Slots, 1)
+					assert.Contains(t, intent.Slots[0].Samples, "{Query}")
+				}
+			}
+			dialogs = dialogs[1:]
+		}
+		require.Len(t, dialogs, 1, locale)
+		di := dialogs[0]
 		assert.Equal(t, "ChooseMatch", di.Name)
 		assert.Equal(t, []DialogSlot{
 			{Name: "Which", Type: "MATCH_CHOICE", Prompts: map[string]string{}},

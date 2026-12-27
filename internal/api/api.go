@@ -94,7 +94,9 @@ func New(ctx context.Context, opts Options) (*API, error) {
 	}
 
 	if a.opts.SlotValues == nil {
-		a.opts.SlotValues = opts.App.SlotValues
+		// Manual deploys, automatic deploys and package downloads must all
+		// use the same room-only source. Title matching stays in the app.
+		a.opts.SlotValues = opts.App.RoomSlotValues
 	}
 
 	a.status = newStatusCache(a)

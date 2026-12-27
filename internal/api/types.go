@@ -35,7 +35,7 @@ type Options struct {
 	Actions *actions.Service
 	// Libraries implements the shared-library endpoints; nil uses the app's library groups.
 	Libraries Libraries
-	// SlotValues supplies library titles, rooms and playlists for the skill model; nil uses the app's.
+	// SlotValues overrides the server's room-only model source in tests.
 	SlotValues SlotValuesFunc
 	// Discover finds Kodi instances on the network; nil uses mDNS.
 	Discover func(ctx context.Context) ([]kodi.Instance, error)
