@@ -379,6 +379,13 @@ func (s *Service) playDoc(ctx context.Context, t Target, doc match.Doc, progress
 
 	// The message for an episode, album, song or music video names more than the title.
 	switch ref.Kind {
+	case media.KindMovie:
+		// A lighting prompt only carried the item reference. Retrieve the
+		// selected movie locally when the listener answers.
+		if doc.Title != "" {
+			break
+		}
+		fallthrough
 	case media.KindEpisode, media.KindAlbum, media.KindSong, media.KindMusicVideo:
 		err := withWake(ctx, t, progress, func() error {
 			var err error
@@ -398,7 +405,14 @@ func (s *Service) playDoc(ctx context.Context, t Target, doc match.Doc, progress
 // waitForScreen keeps the selection for a yes/no reply if the equipment
 // needs longer than one voice turn. No background playback is scheduled.
 func waitForScreen(ctx context.Context, t Target, item media.Item) *Outcome {
-	if t.VideoReady == nil || (item.Kind != media.KindMovie && item.Kind != media.KindEpisode) || t.VideoReady(ctx) {
+	if item.Kind != media.KindMovie && item.Kind != media.KindEpisode {
+		return nil
+	}
+	if t.OfferDim != nil && t.OfferDim(ctx) {
+		msg := Message{ID: "playback.ask_lights"}
+		return &Outcome{Say: msg, Reprompt: &msg, Pending: []Choice{{Ref: item.Ref()}}}
+	}
+	if t.VideoReady == nil || t.VideoReady(ctx) {
 		return nil
 	}
 	msg := say("playback.wait_for_screen", map[string]string{"title": item.Title})

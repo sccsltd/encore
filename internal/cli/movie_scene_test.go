@@ -96,3 +96,38 @@ func TestMovieSceneReadinessRequiresConfirmation(t *testing.T) {
 		server.Close()
 	}
 }
+
+func TestSceneLightingProtocol(t *testing.T) {
+	var probes atomic.Int32
+	ack := make(chan bool, 2)
+	key := strings.Repeat("b", 64)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, key, r.Header.Get("X-Kodi-Scene"))
+		b, _ := io.ReadAll(r.Body)
+		switch string(b) {
+		case `{"event":"lights_on"}`:
+			_, _ = fmt.Fprintf(w, `{"scene":"movies","triggered":false,"ready":%t}`, probes.Add(1) == 2)
+		case `{"event":"dim_lights"}`:
+			w.WriteHeader(http.StatusAccepted)
+			ack <- true
+		default:
+			t.Error("unexpected scene payload")
+		}
+	}))
+	defer server.Close()
+	s := &movieScene{ctx: t.Context(), URL: server.URL, Target: "Lounge", skillID: func() string { return "configured" }, keyPath: filepath.Join(t.TempDir(), "movie-scene.key"), log: slog.New(slog.DiscardHandler)}
+	require.False(t, s.offerDim(t.Context(), "Lounge"))
+	require.NoError(t, os.WriteFile(s.keyPath, []byte(key), 0600))
+	require.False(t, s.offerDim(t.Context(), "Bedroom"))
+	s.dimLights("Bedroom")
+	require.False(t, s.offerDim(t.Context(), "Lounge"))
+	require.True(t, s.offerDim(t.Context(), "Lounge"))
+	require.EqualValues(t, 2, probes.Load())
+	require.Empty(t, ack)
+	s.dimLights("Lounge")
+	select {
+	case <-ack:
+	case <-time.After(2 * time.Second):
+		t.Fatal("no lighting request")
+	}
+}

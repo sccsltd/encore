@@ -32,9 +32,13 @@ Encore uses HTTP POST with JSON and the `X-Kodi-Scene` header. It declines redir
 | Request | Endpoint behaviour | Response |
 | --- | --- | --- |
 | `{"event":"open_kodi"}` | Request Movies once and suppress duplicate launches | HTTP 202 |
+| `{"event":"lights_on"}` | Read the configured lighting without changing anything | HTTP 200 with `{"scene":"movies","triggered":false,"ready":true}` if any selected light is on above the desired level. Otherwise return `ready:false`. |
+| `{"event":"dim_lights"}` | Recheck the lights and dim only eligible bulbs to the locally configured level | HTTP 202 |
 | `{"event":"status"}` | Read TV and receiver states without taking action | HTTP 200 with `{"scene":"movies","triggered":false,"ready":true}` when both devices are on and both inputs match. Return `ready:false` while they settle. |
 
-After a UK launch, selecting a film or episode on the configured instance checks readiness immediately. Encore checks again every 350 ms for up to four seconds, reserving two seconds of the remaining request budget for Kodi. If it cannot confirm readiness, Alexa offers to try the same selection again. “Yes” checks again. “No” or “cancel” ends the request. Nothing is queued in the background. Other players, title searches and transport controls skip this wait.
+After a UK launch, selecting a film or episode on the configured instance checks the lighting. If any eligible light is on, Alexa asks “Shall I dim the lights?” Say “yes” to dim or “no” to keep the lights unchanged. Both answers continue with the chosen title. Say “cancel” to abandon playback. If lighting is unavailable or the endpoint does not support these optional events, the question is skipped.
+
+Encore then checks the equipment inputs every 350 ms for up to four seconds, reserving two seconds of the remaining request budget for Kodi. If it cannot confirm readiness, Alexa offers to try the same selection again. “Yes” checks again. “No” or “cancel” ends this retry. A dimming request is sent only after Kodi accepts the selected video and only if the listener agreed. Other players, title searches, standalone requests and transport controls bypass the lighting question and delay.
 
 ## Upgrading
 
@@ -46,4 +50,4 @@ Run the following tests after merging upstream changes. They use synthetic data 
 go test ./internal/adapter/alexa ./internal/cli ./internal/app ./internal/core/actions ./internal/api ./internal/skillmodel
 ```
 
-`TestRoomOnlySkillPackage` compares every exported file with and without a library. `TestUKVoiceControls` checks the JSON-RPC commands reaching a simulated Kodi player. `TestMovieSceneSelection` and `TestMovieSceneWakeAndBudget` cover retries, cancellation and the time available for playback.
+`TestRoomOnlySkillPackage` compares every exported file with and without a library. `TestUKVoiceControls` checks the JSON-RPC commands reaching a simulated Kodi player. `TestMovieSceneSelection` and `TestMovieSceneWakeAndBudget` cover retries, cancellation and the time available for playback. `TestMovieLightingDialogue` covers consent, cancellation, failed playback, readiness retries and room selection.

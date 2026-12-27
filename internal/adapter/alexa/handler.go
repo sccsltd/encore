@@ -45,7 +45,7 @@ func (h *Handler) ServeBody(w http.ResponseWriter, r *http.Request, body []byte)
 	tr := &requestTrace{}
 
 	// ServeBody runs after signature, time and skill-ID verification. Keep
-	// hardware control out of title replies, log replays and deploy checks.
+	// scene preparation out of title replies, log replays and deploy checks.
 	real := !entry.Simulated && entry.RequestID != "" && entry.DeviceID != ""
 	scene := real && entry.Type == TypeIntent && env.Session.Attributes[sessionScene] == true
 	if real && entry.Type == TypeLaunch && h.OnLaunch != nil {
@@ -220,6 +220,17 @@ func (h *Handler) handle(ctx context.Context, env *RequestEnvelope, tr *requestT
 		intent = h.Speech.LastShow(locale, intent)
 	}
 
+	// Both answers to the lighting question play the same selection. Only
+	// an explicit yes may dim lights, and only once Kodi accepts that item.
+	scene := locale == "en-GB" && env.Session.Attributes[sessionScene] == true
+	lighting := scene && question != nil && question.ID == "playback.ask_lights"
+	retry := scene && question != nil && question.ID == "playback.wait_for_screen"
+	yes := intent.Name == "AMAZON.YesIntent"
+	dim := yes && (lighting || (retry && followup != nil && followup.DimLights))
+	if lighting && intent.Name == "AMAZON.NoIntent" {
+		intent = Intent{Name: "AMAZON.YesIntent"}
+	}
+
 	// Intents that don't need Kodi.
 	switch intent.Name {
 	case "AMAZON.HelpIntent":
@@ -374,8 +385,11 @@ func (h *Handler) handle(ctx context.Context, env *RequestEnvelope, tr *requestT
 	}
 
 	tr.setTarget(target, timed)
-	if h.VideoReady != nil && locale == "en-GB" && env.Session.Attributes[sessionScene] == true {
+	if scene && h.VideoReady != nil {
 		target.VideoReady = func(ctx context.Context) bool { return h.VideoReady(ctx, target.Name) }
+	}
+	if scene && h.OfferDim != nil && h.DimLights != nil && !lighting && !retry {
+		target.OfferDim = func(ctx context.Context) bool { return h.OfferDim(ctx, target.Name) }
 	}
 
 	o := h.dispatch(ctx, env, target, readings[0])
@@ -404,6 +418,16 @@ func (h *Handler) handle(ctx context.Context, env *RequestEnvelope, tr *requestT
 		}
 
 		o = askAgain(env, o.Say.ID, *question)
+	}
+
+	if pending := pendingChoices(env.Session.Attributes); dim && len(pending) == 1 && h.DimLights != nil {
+		ref := pending[0].Ref
+		switch {
+		case o.Played != nil && o.Played.Ref() == ref && ctx.Err() == nil:
+			h.DimLights(target.Name)
+		case o.Say.ID == "playback.wait_for_screen" && len(o.Pending) == 1 && o.Pending[0].Ref == ref:
+			o.Followup = &actions.Followup{DimLights: true}
+		}
 	}
 
 	resp := h.respond(locale, o, target.ConfirmSound)

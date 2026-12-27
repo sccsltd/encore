@@ -31,8 +31,11 @@ type Handler struct {
 	OnLaunch func() bool
 	// VideoReady waits for the selected target during that conversation only.
 	VideoReady func(ctx context.Context, target string) bool
-	Log        *slog.Logger
-	Now        func() time.Time
+	// Lighting is optional and scoped to the same verified launch as VideoReady.
+	OfferDim  func(ctx context.Context, target string) bool
+	DimLights func(target string)
+	Log       *slog.Logger
+	Now       func() time.Time
 }
 
 // Targets resolves which media centre a device controls.

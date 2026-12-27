@@ -175,7 +175,13 @@ func Lint(src *Sources) []Finding {
 			return a.Intent < b.Intent
 		}
 
-		return a.Severity > b.Severity
+		if a.Severity != b.Severity {
+			return a.Severity > b.Severity
+		}
+
+		// Response warnings come from maps. Keep their order reproducible
+		// when a locale has several untranslated messages.
+		return a.Message < b.Message
 	})
 
 	return l.findings

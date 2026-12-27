@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// Only the two fixed events cross this boundary. The target, Alexa request,
+// Only fixed events cross this boundary. The target, Alexa request,
 // Kodi credentials, device ID and title stay out of the scene protocol.
 type movieScene struct {
 	URL     string `json:"url"`
@@ -73,6 +73,41 @@ func (s *movieScene) launch() bool {
 	return true
 }
 
+// A failed lighting check skips the optional question. Let the listener
+// answer while the receiver and TV finish starting up.
+func (s *movieScene) offerDim(ctx context.Context, target string) bool {
+	if target != s.Target || s.skillID() == "" {
+		return false
+	}
+	key := s.key()
+	if key == "" {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(ctx, 750*time.Millisecond)
+	defer cancel()
+
+	return postMovieScene(ctx, s.URL, key, "lights_on")
+}
+
+func (s *movieScene) dimLights(target string) {
+	if target != s.Target || s.skillID() == "" {
+		return
+	}
+	key := s.key()
+	if key == "" {
+		return
+	}
+	// Kodi already accepted playback. The local action must not hold up
+	// Alexa's response. The endpoint checks the bulbs again on receipt.
+	go func() {
+		if !postMovieScene(s.ctx, s.URL, key, "dim_lights") {
+			s.log.Warn("Movies lighting request was not acknowledged")
+			return
+		}
+		s.log.Info("Movies lighting request acknowledged")
+	}()
+}
+
 // Check on selection, never in the background. Allow time for the Kodi
 // command and response inside the remaining Alexa request budget.
 func (s *movieScene) ready(ctx context.Context, target string) bool {
@@ -117,6 +152,10 @@ func postMovieScene(ctx context.Context, endpoint, key, event string) bool {
 		body = `{"event":"open_kodi"}`
 	case "status":
 		body = `{"event":"status"}`
+	case "lights_on":
+		body = `{"event":"lights_on"}`
+	case "dim_lights":
+		body = `{"event":"dim_lights"}`
 	default:
 		return false
 	}
@@ -131,7 +170,7 @@ func postMovieScene(ctx context.Context, endpoint, key, event string) bool {
 		return false
 	}
 	defer response.Body.Close()
-	if event == "open_kodi" {
+	if event == "open_kodi" || event == "dim_lights" {
 		return response.StatusCode == http.StatusAccepted
 	}
 	var state struct {

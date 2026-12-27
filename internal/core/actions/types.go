@@ -49,6 +49,8 @@ type Target struct {
 	Wake func(ctx context.Context) error
 	// VideoReady optionally confirms the display is ready for a selected film or episode.
 	VideoReady func(context.Context) bool
+	// OfferDim reports whether the selected player has lights that can be dimmed.
+	OfferDim func(context.Context) bool
 	// Language is the library's language, used to compare spoken names with titles; empty means English.
 	Language string
 	// QueueLimit caps how many items a shuffle or queue plays (Kanzi's playlist_max_items); zero means DefaultQueueLimit.
@@ -130,6 +132,8 @@ type Progress func(ctx context.Context, msg Message)
 
 // Followup records what a question is waiting for. It round-trips through assistant session state as JSON.
 type Followup struct {
+	// DimLights carries an explicit yes across a subsequent screen readiness retry.
+	DimLights bool `json:"dim_lights,omitempty"`
 	// Recommend is the recommendation being offered; "no" asks for another like it.
 	Recommend *RecommendRequest `json:"recommend,omitempty"`
 	// Confirm is a system command waiting for "yes".
