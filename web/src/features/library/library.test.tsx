@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { keys } from "@api/keys";
 import { getDb } from "@mocks/handlers";
@@ -9,6 +9,40 @@ import { server } from "@test/server";
 import { failWith, findEnabledButton, recordRequests, renderApp } from "@test/utils";
 
 describe("Library page", () => {
+  // Keep the match tester independent of background suggestions for historical requests.
+  beforeEach(() => {
+    getDb().requests = [];
+  });
+  it("reviews a missed title and edits its local alias", async () => {
+    const user = userEvent.setup();
+    const log = recordRequests();
+    const member = getDb().libraries.find((l) => l.id === 3)?.members[0];
+    if (!member) throw new Error("no library member");
+    server.use(
+      http.get("*/api/v1/requests", () =>
+        HttpResponse.json({
+          items: [
+            { heard: "rocky two", intent: "PlayMedia", target: member.name },
+            { heard: "wrong room", intent: "PlayMedia", target: "Other" },
+          ],
+        }),
+      ),
+    );
+    renderApp("/library");
+    await user.click(await screen.findByRole("button", { name: /Save.*Rocky II/ }));
+    expect(screen.queryByText(/wrong room/)).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Edit rocky two" }));
+    const input = screen.getByLabelText("Spoken phrase");
+    await user.clear(input);
+    await user.type(input, "rocky sequel");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(log.filter((r) => r.method === "POST" && r.path === "/aliases").at(-1)?.body).toMatchObject({
+        alias: "rocky sequel",
+        replace_id: expect.any(Number),
+      }),
+    );
+  });
   it("shows the summary tiles for the shared library", async () => {
     renderApp("/library");
     const tiles = await screen.findByRole("region", { name: "Library summary" });

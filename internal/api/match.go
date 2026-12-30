@@ -69,12 +69,13 @@ func (a *API) registerMatch(api huma.API) {
 			return &body[[]TitleAlias]{Body: out}, nil
 		})
 
-	huma.Register(api, protected(huma.Operation{OperationID: "createAlias", Method: http.MethodPost, Path: Prefix + "/aliases", Tags: []string{"match"}, Summary: "Add a spoken alias for a title", Description: "Used for matching straight away, and added to the skill model on the next deploy.", DefaultStatus: http.StatusCreated}),
+	huma.Register(api, protected(huma.Operation{OperationID: "createAlias", Method: http.MethodPost, Path: Prefix + "/aliases", Tags: []string{"match"}, Summary: "Add a spoken alias for a title", Description: "Used immediately for local matching.", DefaultStatus: http.StatusCreated}),
 		func(ctx context.Context, in *struct {
 			Body struct {
 				LibraryID int64  `json:"library_id"`
 				Kind      string `json:"kind" enum:"movie,tvshow,episode,artist,album,song,musicvideo,playlist"`
 				MediaID   int    `json:"media_id" minimum:"1"`
+				ReplaceID int64  `json:"replace_id,omitempty" minimum:"1"`
 				Alias     string `json:"alias" minLength:"1" maxLength:"140"`
 			}
 		},
@@ -94,11 +95,9 @@ func (a *API) registerMatch(api huma.API) {
 				return nil, fieldError("body.alias", "must contain a letter or digit", in.Body.Alias)
 			}
 
-			if err := a.app.DB().Aliases().Add(ctx, &row); err != nil {
+			if err := a.app.SaveAlias(ctx, &row, in.Body.ReplaceID); err != nil {
 				return nil, a.problemFor(ctx, err)
 			}
-
-			a.reloadAliases(ctx)
 
 			return &body[TitleAlias]{Body: a.toAlias(lib.ID, row)}, nil
 		})

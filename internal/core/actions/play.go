@@ -46,6 +46,9 @@ func (s *Service) PlayTitle(ctx context.Context, t Target, req TitleRequest, pro
 		o = s.playDoc(ctx, t, best.Doc, progress)
 	case match.DecisionAsk:
 		o = ask(res)
+		if len(o.Pending) == 1 && o.Say.ID == "match.confirm" && res.ConfirmOnly {
+			o.Pending[0].Heard = strings.TrimSpace(req.Query)
+		}
 	default:
 		o = done(say("match.not_found", map[string]string{"query": req.Query}))
 	}
@@ -277,6 +280,9 @@ func (s *Service) lookup(ctx context.Context, t Target, req TitleRequest) bool {
 func ask(res match.Result) Outcome {
 	// Past the titles asked about, only those the search would have asked about on their own are worth offering after a "no".
 	floor := res.AskScore
+	if res.ConfirmOnly && len(res.Candidates) > 0 {
+		res.Candidates = res.Candidates[:1]
+	}
 
 	var choices []Choice
 

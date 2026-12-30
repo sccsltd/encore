@@ -52,6 +52,18 @@ func (ix *Index) Normalize(s string) string {
 	return Normalize(ix.lang.code, s)
 }
 
+// Conflicts reports whether another title or saved alias already owns the phrase.
+func (ix *Index) Conflicts(phrase, id string) bool {
+	ix.mu.RLock()
+	defer ix.mu.RUnlock()
+	for other := range ix.exact[ix.Normalize(phrase)] {
+		if other != id {
+			return true
+		}
+	}
+	return false
+}
+
 // Upsert adds docs, replacing any with the same ID.
 func (ix *Index) Upsert(docs ...Doc) error {
 	entries := make([]*entry, 0, len(docs))
@@ -212,6 +224,7 @@ func (ix *Index) Search(ctx context.Context, q Query) (Result, error) {
 	soundAlike := make(map[string]bool)
 	numbersDiffer := make(map[string]bool)
 	native := make(map[string]bool)
+	spoken := make(map[string]bool)
 
 	// plain is every candidate as its names alone score it, without the native aliases, and plainExact the Docs one of those names matches exactly.
 	var plain []Candidate
@@ -226,7 +239,7 @@ func (ix *Index) Search(ctx context.Context, q Query) (Result, error) {
 		best, own := ix.scoreEntry(&qf, e)
 		if yq != nil && e.doc.Year == yq.year {
 			s, o := ix.scoreEntry(&yq.rest, e)
-			if s.score > best.score {
+			if s.score > best.score || (s.spoken && !best.exact && s.score == best.score) {
 				best = s
 			}
 
@@ -247,6 +260,9 @@ func (ix *Index) Search(ctx context.Context, q Query) (Result, error) {
 			}
 		}
 
+		if best.spoken {
+			spoken[e.doc.ID] = true
+		}
 		if best.exact {
 			exact[e.doc.ID] = true
 		}
@@ -329,6 +345,18 @@ func (ix *Index) Search(ctx context.Context, q Query) (Result, error) {
 		res.Decision = DecisionAsk
 	}
 
+	// A generated spelling or a single credible multi-word video match
+	// gets a yes/no question. Never learn a missing sequel or a tied result.
+	if ix.lang.code == "en" && len(cands) > 0 && exactDocs == 0 {
+		top := cands[0]
+		generated := spoken[top.Doc.ID]
+		if generated {
+			res.Decision = DecisionAsk
+		}
+		video := top.Doc.Kind == media.KindMovie || top.Doc.Kind == media.KindTVShow
+		isolated := len(cands) == 1 || (res.Margin >= cfg.PlayMargin && (generated || cands[1].Score < cfg.AskScore))
+		res.ConfirmOnly = video && isolated && res.Decision == DecisionAsk && !numbersDiffer[top.Doc.ID] && (generated || len(qf.toks) > 1 && top.Score >= 0.70)
+	}
 	limit := q.Limit
 	if limit <= 0 {
 		limit = ix.cfg.Limit

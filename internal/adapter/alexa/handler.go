@@ -68,6 +68,11 @@ func (h *Handler) ServeBody(w http.ResponseWriter, r *http.Request, body []byte)
 	// Work the action left running (a progressive response, a slow wake, a stalled Kodi instance) may still report calls; the log keeps those made so far.
 	entry.KodiCalls, entry.Target, entry.Via, entry.MatchTime = tr.snapshot()
 
+	if real && entry.Locale == "en-GB" && outcome != nil && outcome.ConfirmedTitle != nil && h.LearnTitle != nil {
+		if err := h.LearnTitle(ctx, entry.Target, *outcome.ConfirmedTitle); err != nil {
+			h.Log.Warn("Could not save confirmed title", "error", err)
+		}
+	}
 	if outcome != nil {
 		entry.Match, entry.Err, entry.Note = outcome.Match, outcome.Err, outcome.Note
 		entry.Outcome = describeOutcome(*outcome)
@@ -415,6 +420,11 @@ func (h *Handler) handle(ctx context.Context, env *RequestEnvelope, tr *requestT
 		}
 	}
 
+	if yes && question != nil && question.ID == "match.confirm" && o.Err == nil && (o.Played != nil || o.Say.ID == "playback.ask_resume" || o.Say.ID == "playback.ask_lights" || o.Say.ID == "playback.wait_for_screen") {
+		if pending := pendingChoices(env.Session.Attributes); len(pending) == 1 && pending[0].Heard != "" {
+			o.ConfirmedTitle = &pending[0]
+		}
+	}
 	// No title is called that either, so the room was meant: say it isn't known.
 	if unknownRoom != nil && o.Missed() {
 		o = targetFailure(unknownRoom, intent)

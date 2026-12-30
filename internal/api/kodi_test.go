@@ -308,6 +308,15 @@ func TestMatchAndAliases(t *testing.T) {
 	assert.Equal(t, "Hot Fuzz", res.Candidates[0].Title)
 	assert.Equal(t, "play", res.Decision)
 
+	change := map[string]any{"library_id": lib, "kind": "movie", "media_id": 6, "alias": "the police comedy", "replace_id": alias.ID}
+	var edited TitleAlias
+	c.json(http.MethodPost, "/api/v1/aliases", change, http.StatusCreated, &edited)
+	require.Equal(t, alias.ID, edited.ID)
+	require.Equal(t, "the police comedy", edited.Alias)
+	change["alias"] = "Dune"
+	require.Equal(t, http.StatusConflict, c.do(http.MethodPost, "/api/v1/aliases", change).status)
+	c.json(http.MethodPost, "/api/v1/match", map[string]any{"library_id": lib, "query": "the police comedy"}, http.StatusOK, &res)
+	require.Equal(t, "play", res.Decision)
 	c.json(http.MethodDelete, fmt.Sprintf("/api/v1/aliases/%d", alias.ID), nil, http.StatusNoContent, nil)
 
 	c.json(http.MethodPost, "/api/v1/match", map[string]any{"library_id": lib, "query": "the cornetto one"}, http.StatusOK, &res)

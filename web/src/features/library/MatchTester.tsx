@@ -13,6 +13,7 @@ import { cn, focusRing } from "@components/ui/cn";
 import { Field, Input, Select } from "@components/ui/Field";
 import { Table, Td, Th } from "@components/ui/Table";
 import { EXAMPLES, MEDIA_TYPES, aliasKind, boostText, explain, titleWithYear, verdict } from "@features/library/labels";
+import { EditAlias, MissedTitles } from "@features/library/MissedTitles";
 import { formatScore } from "@lib/format";
 
 /** Type what Alexa heard and see how Encore ranks it (POST /match). */
@@ -180,6 +181,7 @@ export function MatchTester({ libraryId }: { libraryId: number }) {
         ) : null}
       </div>
 
+      <MissedTitles key={libraryId} libraryId={libraryId} />
       <AliasList libraryId={libraryId} />
     </section>
   );
@@ -197,9 +199,10 @@ function AliasList({ libraryId }: { libraryId: number }) {
         {aliases.map((alias) => (
           <li
             key={alias.id}
-            className="inline-flex items-center gap-1 rounded-full bg-neutral-bg py-0.5 ps-3 pe-0.5 text-[13px] text-neutral"
+            className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl bg-neutral-bg py-0.5 ps-3 pe-0.5 text-[13px] text-neutral"
           >
             <span>{t("matchTester.aliasEntry", { alias: alias.alias, title: alias.title })}</span>
+            <EditAlias alias={alias} />
             <button
               type="button"
               aria-label={t("matchTester.removeAlias", { alias: alias.alias })}

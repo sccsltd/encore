@@ -18,6 +18,7 @@ import (
 
 // Handler answers Alexa requests by calling the action service.
 type Handler struct {
+	LearnTitle  func(context.Context, string, actions.Choice) error
 	Service     *actions.Service
 	Speech      *Speech
 	Targets     Targets

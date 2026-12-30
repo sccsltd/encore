@@ -17,4 +17,6 @@ export interface CreateAliasRequest {
   library_id: number;
   /** @minimum 1 */
   media_id: number;
+  /** @minimum 1 */
+  replace_id?: number;
 }

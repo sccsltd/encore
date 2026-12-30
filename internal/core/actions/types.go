@@ -101,6 +101,7 @@ type Message struct {
 
 // Choice is one option offered in a "did you mean" question. It round-trips through assistant session state as JSON.
 type Choice struct {
+	Heard      string      `json:"heard,omitempty"`
 	MovieStart *MovieStart `json:"movie_start,omitempty"`
 	DocID      string      `json:"doc_id"`
 	Ref        media.Ref   `json:"ref"`
@@ -116,8 +117,9 @@ type MovieStart struct {
 
 // Outcome is the result of an action.
 type Outcome struct {
-	Say      Message
-	Reprompt *Message
+	ConfirmedTitle *Choice
+	Say            Message
+	Reprompt       *Message
 	// EndSession is false when the action expects a reply, e.g. after asking which title was meant.
 	EndSession bool
 	// Pending lists the choices offered by a question, for the adapter to keep in session state.

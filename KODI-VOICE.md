@@ -2,6 +2,12 @@
 
 This branch builds on Encore v0.6.0. Its Alexa package includes configured rooms and room aliases. Films, shows and their aliases stay in the local search index. Alexa still processes what you say and the skill's replies, including individual titles and confirmation questions.
 
+## Local title corrections
+
+The English index recognises spoken forms of stylised names such as “Lego Dreams”, “Ninja Go”, “Seven” and “Megan”. An existing exact title or saved alias takes priority. A clear new spelling or a plausible multi-word correction can prompt a yes/no question. Only an explicit yes to a single title on the UK skill saves it, after a fresh check across films and shows. Ties, missing instalments, playback questions and request replays do not teach aliases.
+
+In **Library → Match tester → Missed titles**, review the latest 50 Echo misses across the server, filtered to this library’s video requests. Choose a suggestion to save it or test a different phrase above. Use **Edit** or the remove button beside a saved alias to correct it. Saved phrases belong to the shared library and survive restarts. Refresh after a new voice request.
+
 ## Using the UK skill
 
 With the invocation set to `kodi`, say “Alexa, open Kodi” and answer “What would you like to watch?” with a title. “Play” is optional in that reply. For a direct request, say “Alexa, ask Kodi to play” followed by the title.

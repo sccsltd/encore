@@ -1,6 +1,8 @@
 package match
 
 import (
+	"github.com/nightah/encore/internal/core/media"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -104,6 +106,16 @@ func (l *language) newEntry(d Doc) *entry {
 		}
 	}
 
+	if l.code == "en" && (d.Kind == media.KindMovie || d.Kind == media.KindTVShow) {
+		if v := spokenTitle(d.Title); v != "" {
+			start := len(e.aliases)
+			add(v, true, false)
+			for i := start; i < len(e.aliases); i++ {
+				e.aliases[i].spoken = true
+			}
+		}
+	}
+
 	for _, n := range names {
 		for _, s := range shortenings(n) {
 			addNamed(s, true)
@@ -111,6 +123,31 @@ func (l *language) newEntry(d Doc) *entry {
 	}
 
 	return e
+}
+
+// Restrict digit substitutions to known words so instalment numbers survive.
+var titleWord = regexp.MustCompile(`\b[a-z0-9]+\b`)
+
+func spokenTitle(title string) string {
+	lower := strings.ToLower(title)
+	v := titleWord.ReplaceAllStringFunc(strings.ReplaceAll(lower, "·", " "), func(word string) string {
+		switch word {
+		case "se7en":
+			return "seven"
+		case "m3gan":
+			return "megan"
+		case "ninjago":
+			return "ninja go"
+		}
+		if len(word) > 5 && strings.HasSuffix(word, "zzz") {
+			return strings.TrimRight(word, "z") + "s"
+		}
+		return word
+	})
+	if v == lower {
+		return ""
+	}
+	return v
 }
 
 // shortenings returns a title without its subtitle or trailing qualifier, and the subtitle on its own: "Dune: Part Two" -> "Dune", "Star Wars: Episode IV - A New Hope" -> "Star Wars: Episode IV", "Star Wars" and "A New Hope", "Avengers: Endgame" -> "Endgame", "The Office (US)" -> "The Office".

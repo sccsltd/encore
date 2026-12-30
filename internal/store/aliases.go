@@ -40,6 +40,12 @@ func (r Aliases) Add(ctx context.Context, a *TitleAlias) error {
 	return nil
 }
 
+// Rename changes only the phrase, preserving its target and creation time.
+func (r Aliases) Rename(ctx context.Context, a *TitleAlias) error {
+	a.Normalised = Normalise(a.Alias)
+	return mapErr(r.db.write.QueryRowContext(ctx, `UPDATE aliases SET alias=?, normalised=? WHERE id=? AND kodi_instance_id=? AND media_kind=? AND media_id=? RETURNING id`, a.Alias, a.Normalised, a.ID, a.KodiInstanceID, a.Media.Kind, a.Media.ID).Scan(&a.ID))
+}
+
 // Delete removes an alias by ID.
 func (r Aliases) Delete(ctx context.Context, id int64) error {
 	if err := affected(r.db.write.ExecContext(ctx, `DELETE FROM aliases WHERE id = ?`, id)); err != nil {

@@ -46,7 +46,7 @@ export const getCreateAliasUrl = () => {
 };
 
 /**
- * Used for matching straight away, and added to the skill model on the next deploy.
+ * Used immediately for local matching.
  * @summary Add a spoken alias for a title
  */
 export const createAlias = async (

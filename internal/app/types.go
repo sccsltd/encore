@@ -24,10 +24,11 @@ import (
 
 // App is the running service state shared by the HTTP handlers.
 type App struct {
-	cfg     *config.Config
-	log     *slog.Logger
-	db      *store.DB
-	secrets *secrets.Store
+	aliasWrite sync.Mutex
+	cfg        *config.Config
+	log        *slog.Logger
+	db         *store.DB
+	secrets    *secrets.Store
 	// blobs holds library snapshots; nil when the store couldn't be opened.
 	blobs blobstore.Store
 	tune  tuning

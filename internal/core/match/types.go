@@ -74,6 +74,8 @@ type Decision int
 
 // Result is a ranked search result.
 type Result struct {
+	// ConfirmOnly means a single plausible spoken spelling needs approval.
+	ConfirmOnly bool
 	// Normalized is the query after normalisation, for logs and the match tester.
 	Normalized string
 	// Candidates are sorted by Score, highest first, with duplicates of the same Doc merged.
@@ -311,8 +313,9 @@ type trigramSlot struct {
 }
 
 type scored struct {
-	score float64
-	exact bool
+	spoken bool
+	score  float64
+	exact  bool
 	// literal is set on an exact match that starts with the articles the query starts with ("the odyssey" / "The Odyssey", not "Odyssey"). A query without an article sets it on nothing: the recogniser may have missed one.
 	literal bool
 	// soundAlike is set when the alias won on sound alone: the strings sound identical but their text is not close enough to score as well.
@@ -348,6 +351,7 @@ type alias struct {
 	text string
 	// derived aliases (subtitle or qualifier dropped) are shortened titles: they score with a penalty and never count as exact.
 	derived bool
+	spoken  bool
 	// native aliases are a name's Latin words as a recogniser writes them in the language's script (language.native): a guess at the spelling, so a top candidate that wins on one must lead clearly to play.
 	native bool
 }

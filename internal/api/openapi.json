@@ -561,6 +561,11 @@
             "format": "int64",
             "minimum": 1,
             "type": "integer"
+          },
+          "replace_id": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
           }
         },
         "required": [
@@ -3850,7 +3855,7 @@
         ]
       },
       "post": {
-        "description": "Used for matching straight away, and added to the skill model on the next deploy.",
+        "description": "Used immediately for local matching.",
         "operationId": "createAlias",
         "requestBody": {
           "content": {

@@ -187,6 +187,7 @@ func newSkillHandler(ctx context.Context, v *voice, skillID func() string, simul
 		Service:       v.actions,
 		Speech:        v.speech,
 		Targets:       a,
+		LearnTitle:    a.LearnTitle,
 		Progressive:   alexa.NewProgressive(nil),
 		Recorder:      a.Recorder(),
 		IntentContent: v.src.Model.IntentContent(),
