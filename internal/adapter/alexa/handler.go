@@ -220,14 +220,16 @@ func (h *Handler) handle(ctx context.Context, env *RequestEnvelope, tr *requestT
 		intent = h.Speech.LastShow(locale, intent)
 	}
 
-	// Both answers to the lighting question play the same selection. Only
-	// an explicit yes may dim lights, and only once Kodi accepts that item.
+	// A negative answer to resume or lighting still plays the chosen item.
+	// Remember the actual answer before routing it through ChooseFirst.
 	scene := locale == "en-GB" && env.Session.Attributes[sessionScene] == true
+	resuming := scene && question != nil && question.ID == "playback.ask_resume"
 	lighting := scene && question != nil && question.ID == "playback.ask_lights"
 	retry := scene && question != nil && question.ID == "playback.wait_for_screen"
 	yes := intent.Name == "AMAZON.YesIntent"
 	dim := yes && (lighting || (retry && followup != nil && followup.DimLights))
-	if lighting && intent.Name == "AMAZON.NoIntent" {
+	no := intent.Name == "AMAZON.NoIntent"
+	if (lighting || resuming) && no {
 		intent = Intent{Name: "AMAZON.YesIntent"}
 	}
 
@@ -385,6 +387,15 @@ func (h *Handler) handle(ctx context.Context, env *RequestEnvelope, tr *requestT
 	}
 
 	tr.setTarget(target, timed)
+	target.AskResume = scene && h.AskResume && !resuming && !lighting && !retry
+	if (resuming || lighting || retry) && intent.Name == "AMAZON.YesIntent" {
+		if choices := pendingChoices(env.Session.Attributes); len(choices) == 1 {
+			target.MovieStart = choices[0].MovieStart
+			if resuming && no {
+				target.MovieStart = &actions.MovieStart{Restart: true}
+			}
+		}
+	}
 	if scene && h.VideoReady != nil {
 		target.VideoReady = func(ctx context.Context) bool { return h.VideoReady(ctx, target.Name) }
 	}

@@ -82,6 +82,7 @@ playback.playing_episode: "Playing {show}, season {season}, episode {episode}, {
 playback.playing_movie: "Playing {title}."
 playback.wait_for_screen: "The TV or receiver isn't ready yet. Shall I try playing {title} again?"
 playback.ask_lights: "Shall I dim the lights?"
+playback.ask_resume: "Shall I resume from {position}? Say no to start from the beginning."
 playback.shuffling: "Shuffling {title}."
 player.nearly_over: "It's nearly over."
 player.remaining: "There's {remaining} left."

@@ -15,6 +15,12 @@ During playback, start with “Alexa, ask Kodi to” and use any of these comman
 - Play the next episode
 - Play the next episode of a named show
 
+## Resume or restart
+
+After “open Kodi”, a named film with a saved position prompts “Shall I resume from …? Say no to start from the beginning.” Answer “yes” to continue or “no” to restart. The choice survives the optional lighting question and a TV readiness retry. “Cancel” ends the request. Films without a bookmark skip this question. Direct one-shot requests retain Kodi's normal resume behaviour.
+
+Naming a series prioritises an unfinished episode, then the first unwatched episode in season order. This uses the player's library state. Players sharing a database also share progress.
+
 ## Optional Movies scene
 
 An authenticated launch can prepare a TV and receiver through a private automation endpoint. The scene starts as soon as the skill opens. Cancelling the conversation leaves the equipment in its new state. Direct playback requests bypass the scene.

@@ -149,6 +149,7 @@ func (a *App) instanceTarget(ctx context.Context, id int64) (actions.Target, boo
 	}
 
 	points := &media.ResumePoints{}
+	t.ResumePoints = points
 	t.Matcher = resumeMatcher{Matcher: t.Matcher, points: points}
 	t.Backend = media.PreferCopies(t.Backend, t.Quality, points)
 

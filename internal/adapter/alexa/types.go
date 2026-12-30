@@ -28,7 +28,8 @@ type Handler struct {
 	// Simulating reports whether Encore is running its deploy smoke test, so the simulator's requests are logged as such; nil means never.
 	Simulating func() bool
 	// OnLaunch reports whether a verified Echo launch requested a Movies scene.
-	OnLaunch func() bool
+	OnLaunch  func() bool
+	AskResume bool
 	// VideoReady waits for the selected target during that conversation only.
 	VideoReady func(ctx context.Context, target string) bool
 	// Lighting is optional and scoped to the same verified launch as VideoReady.

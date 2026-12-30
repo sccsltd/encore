@@ -51,6 +51,10 @@ type Target struct {
 	VideoReady func(context.Context) bool
 	// OfferDim reports whether the selected player has lights that can be dimmed.
 	OfferDim func(context.Context) bool
+	// Movie progress is checked only for an interactive title selection.
+	AskResume    bool
+	MovieStart   *MovieStart
+	ResumePoints *media.ResumePoints
 	// Language is the library's language, used to compare spoken names with titles; empty means English.
 	Language string
 	// QueueLimit caps how many items a shuffle or queue plays (Kanzi's playlist_max_items); zero means DefaultQueueLimit.
@@ -97,10 +101,17 @@ type Message struct {
 
 // Choice is one option offered in a "did you mean" question. It round-trips through assistant session state as JSON.
 type Choice struct {
-	DocID string    `json:"doc_id"`
-	Ref   media.Ref `json:"ref"`
-	Title string    `json:"title"`
-	Year  int       `json:"year,omitempty"`
+	MovieStart *MovieStart `json:"movie_start,omitempty"`
+	DocID      string      `json:"doc_id"`
+	Ref        media.Ref   `json:"ref"`
+	Title      string      `json:"title"`
+	Year       int         `json:"year,omitempty"`
+}
+
+// MovieStart keeps the selected starting point across follow-up questions.
+type MovieStart struct {
+	Restart bool          `json:"restart,omitempty"`
+	From    time.Duration `json:"from,omitempty"`
 }
 
 // Outcome is the result of an action.

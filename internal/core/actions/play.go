@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/nightah/encore/internal/core/match"
 	"github.com/nightah/encore/internal/core/media"
@@ -382,7 +383,7 @@ func (s *Service) playDoc(ctx context.Context, t Target, doc match.Doc, progress
 	case media.KindMovie:
 		// A lighting prompt only carried the item reference. Retrieve the
 		// selected movie locally when the listener answers.
-		if doc.Title != "" {
+		if doc.Title != "" && !t.AskResume {
 			break
 		}
 		fallthrough
@@ -421,11 +422,35 @@ func waitForScreen(ctx context.Context, t Target, item media.Item) *Outcome {
 
 // playItem plays one item, resuming where it was left. Artists play shuffled and capped, as Kanzi did.
 func (s *Service) playItem(ctx context.Context, t Target, item media.Item, progress Progress) Outcome {
+	if item.Kind == media.KindMovie && t.AskResume && t.MovieStart == nil {
+		position := item.Resume
+		if t.ResumePoints != nil {
+			position = max(position, t.ResumePoints.Get(item.Ref()))
+		}
+		if position > 0 {
+			spoken := position.Truncate(time.Minute)
+			if spoken == 0 {
+				spoken = max(time.Second, position.Truncate(time.Second))
+			}
+			msg := Message{ID: "playback.ask_resume", Durations: map[string]time.Duration{"position": spoken}}
+			return Outcome{Say: msg, Reprompt: &msg, Pending: []Choice{{
+				Ref: item.Ref(), MovieStart: &MovieStart{From: position},
+			}}}
+		}
+	}
 	if pending := waitForScreen(ctx, t, item); pending != nil {
+		pending.Pending[0].MovieStart = t.MovieStart
 		return *pending
 	}
 
 	opts := media.PlayOptions{Resume: true}
+	if item.Kind == media.KindMovie && t.MovieStart != nil {
+		if t.MovieStart.Restart {
+			opts.Resume = false
+		} else {
+			opts.From = t.MovieStart.From
+		}
+	}
 	if item.Kind == media.KindArtist {
 		opts = media.PlayOptions{Shuffle: true, Limit: t.queueLimit()}
 	}

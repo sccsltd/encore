@@ -195,6 +195,7 @@ func newSkillHandler(ctx context.Context, v *voice, skillID func() string, simul
 	}
 	if scene := newMovieScene(ctx, a.Config().DataDir, skillID, log); scene != nil {
 		h.OnLaunch = scene.launch
+		h.AskResume = true
 		h.VideoReady = scene.ready
 		h.OfferDim = scene.offerDim
 		h.DimLights = scene.dimLights
